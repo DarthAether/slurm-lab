@@ -14,7 +14,7 @@ flowchart LR
     W2 --- H
 ```
 
-Munge runs inside each Slurm service and signs credentials with a key generated in the shared image build. The login node and both workers use the same numeric user IDs and home directories. MariaDB credentials are generated into a dedicated volume on first startup. Compose publishes no ports.
+Munge runs inside each Slurm service and signs credentials with a key generated in the shared image build. The login node and both workers use the same numeric user IDs and home directories. MariaDB credentials are generated into a dedicated volume on first startup. The core services publish no host ports.
 
 `compose.yaml` connects the services and volumes. `Dockerfile` builds the common Slurm and job image. `compose-entrypoint.sh` starts the service for each container and creates the initial Slurm account and two user associations. `config/slurm.conf` defines the scheduler, workers and accounting connection. `config/cgroup.conf` disables the Slurm cgroup plugin for the container lab.
 
@@ -133,10 +133,25 @@ bash scripts/backup.sh
 
 See the [operator runbook](docs/runbook.md) for node and job checks and for restoring a database dump. [Build notes](docs/notes.md) cover the problems encountered and what would change on a real cluster.
 
-Open OnDemand was omitted from this lab.
+## Monitoring
+
+Start the optional profile after building the lab image.
+
+```console
+docker compose --profile monitoring up -d --wait --wait-timeout 90
+```
+
+The exporter reads nodes from `sinfo`, the live queue from `squeue` and today's job states from `sacct`. Prometheus scrapes it every five seconds. Grafana serves one read-only dashboard on the local loopback address, with panels for nodes by state, jobs in the queue, and today's jobs by state. [Local Grafana dashboard](http://127.0.0.1:3000/d/slurm-lab/slurm-lab)
+
+The Linux runner loaded the provisioned dashboard and queried all three metrics through Grafana. At the end of the run it saw two nodes, an empty queue, 25 completed jobs and three cancelled jobs from the QOS check. [Monitoring run and metric responses](https://github.com/DarthAether/slurm-lab/actions/runs/46527872157)
+
+Use `docker compose --profile monitoring down` to stop the cluster and monitoring together.
+
+Open OnDemand was omitted. The upstream demo needs a privileged container, and integrating it with this lab would require a separate Apache and sign-in setup. [Open OnDemand demo](https://github.com/OSC/ood-demo), [installation guide](https://osc.github.io/ood-documentation/latest/installation/install-software.html)
 
 ## References
 
 - Slurm partition settings, memory requests and QOS limits. [Slurm configuration](https://slurm.schedmd.com/slurm.conf.html), [resource limits](https://slurm.schedmd.com/resource_limits.html)
 - Conditional service startup and credentials read from files. [Compose services](https://docs.docker.com/reference/compose-file/services/), [MariaDB image environment variables](https://mariadb.com/docs/server/server-management/automated-mariadb-deployment-and-administration/docker-and-mariadb/mariadb-server-docker-official-image-environment-variables)
 - Aer’s statevector method and precision option. [AerSimulator](https://qiskit.github.io/qiskit-aer/stubs/qiskit_aer.AerSimulator.html)
+- Prometheus scrape configuration and Grafana provisioning. [Prometheus configuration](https://prometheus.io/docs/prometheus/latest/configuration/configuration/), [Grafana provisioning](https://grafana.com/docs/grafana/latest/administration/provisioning/)
