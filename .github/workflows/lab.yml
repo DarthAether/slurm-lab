@@ -15,17 +15,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Lint shell scripts and Python
+        run: |
+          shellcheck compose-entrypoint.sh scripts/*.sh jobs/*.sbatch jobs/qsim/*.sbatch
+          pipx run ruff check jobs
       - name: Build the Slurm image
         run: docker compose build login
       - name: Start from empty volumes
         run: |
-          docker compose down -v
+          docker compose down -v &&
           docker compose up -d --wait --wait-timeout 180
-      - name: Check partitions and associations
-        run: |
-          docker compose exec -T login sinfo
-          docker compose exec -T login squeue
-          docker compose exec -T login sacctmgr -nP show association where account=qml format=Cluster,Account,User,QOS
+      - name: Run jobs and operator checks
+        run: bash scripts/verify.sh
       - name: Show logs on failure
         if: failure()
         run: |
@@ -37,6 +38,13 @@ jobs:
               docker inspect --format '{{range .State.Health.Log}}{{println .Output}}{{end}}' "$container"
             fi
           done
+      - name: Upload run evidence
+        if: always()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: slurm-lab-evidence
+          path: runs/
+          if-no-files-found: ignore
       - name: Remove test volumes
         if: always()
         run: docker compose down -v
