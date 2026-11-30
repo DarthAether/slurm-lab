@@ -58,7 +58,7 @@ as_user bob cat "hello-$bob.out" | grep -Fx "user=bob node=compute1 job=$bob par
 printf '\nJob array\n'
 array=$(as_user alice sbatch --parsable --wait /lab/jobs/array.sbatch)
 for task in {1..4}; do
-    as_user alice cat "array-$array"_"$task.out" | grep -F "array=$array task=$task node="
+    as_user alice cat "array-${array}_$task.out" | grep -F "array=$array task=$task node="
 done
 
 printf '\nDependency chain\n'
