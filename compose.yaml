@@ -75,6 +75,7 @@ services:
     <<: *slurm
     hostname: compute1
     command: [compute]
+    cap_add: [SYS_PTRACE]
     depends_on:
       init:
         condition: service_completed_successfully
@@ -83,6 +84,7 @@ services:
     <<: *slurm
     hostname: compute2
     command: [compute]
+    cap_add: [SYS_PTRACE]
     depends_on:
       init:
         condition: service_completed_successfully

@@ -35,8 +35,10 @@ def accounting(job):
         match = re.fullmatch(rf"{job}_(\d+)\.batch", identifier)
         if not match:
             continue
-        if state != "COMPLETED" or not rss:
-            raise SystemExit(f"{identifier} has state {state} or missing MaxRSS")
+        if state != "COMPLETED":
+            raise SystemExit(f"{identifier} has state {state}")
+        if not rss:
+            raise SystemExit(f"{identifier} is missing MaxRSS")
         memory = re.fullmatch(r"(\d+(?:\.\d+)?)K?", rss)
         if not memory:
             raise SystemExit(f"Unexpected MaxRSS unit for {identifier}: {rss}")

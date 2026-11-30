@@ -80,6 +80,7 @@ for attempt in {1..15}; do
         break
     fi
     if (( attempt == 15 )); then
+        login sacct -j "$quantum" -o JobID,User,State,Elapsed,MaxRSS
         exit 1
     fi
     sleep 2
