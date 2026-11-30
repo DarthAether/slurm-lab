@@ -1,0 +1,2 @@
+qiskit-aer==0.18.4
+matplotlib==3.10.7

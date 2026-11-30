@@ -1,0 +1,98 @@
+name: slurm-lab
+
+x-slurm: &slurm
+  image: slurm-lab:local
+  pull_policy: never
+  volumes:
+    - shared:/shared
+  init: true
+
+services:
+  init:
+    <<: *slurm
+    command: [init]
+    volumes:
+      - credentials:/credentials
+      - shared:/shared
+
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: slurm_acct
+      MARIADB_USER: slurm
+      MARIADB_PASSWORD_FILE: /credentials/slurm
+      MARIADB_ROOT_PASSWORD_FILE: /credentials/root
+    volumes:
+      - db:/var/lib/mysql
+      - credentials:/credentials:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  accounting:
+    <<: *slurm
+    hostname: accounting
+    command: [accounting]
+    volumes:
+      - credentials:/credentials:ro
+      - shared:/shared
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, sacctmgr, -nP, show, cluster, format=Cluster]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  controller:
+    <<: *slurm
+    hostname: controller
+    command: [controller]
+    volumes:
+      - controller:/var/spool/slurmctld
+      - shared:/shared
+    depends_on:
+      accounting:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD-SHELL, scontrol ping | grep -qw UP]
+      interval: 3s
+      timeout: 5s
+      retries: 25
+
+  compute1:
+    <<: *slurm
+    hostname: compute1
+    command: [compute]
+    depends_on:
+      controller:
+        condition: service_healthy
+
+  compute2:
+    <<: *slurm
+    hostname: compute2
+    command: [compute]
+    depends_on:
+      controller:
+        condition: service_healthy
+
+  login:
+    <<: *slurm
+    build: .
+    hostname: login
+    command: [login]
+    depends_on:
+      controller:
+        condition: service_healthy
+
+volumes:
+  credentials:
+  db:
+  controller:
+  shared:

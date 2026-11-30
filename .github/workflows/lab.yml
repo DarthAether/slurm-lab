@@ -1,0 +1,34 @@
+name: slurm lab
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build the Slurm image
+        run: docker compose build login
+      - name: Start from empty volumes
+        run: |
+          docker compose down -v
+          docker compose up -d --wait --wait-timeout 180
+      - name: Check partitions and associations
+        run: |
+          docker compose exec -T login sinfo
+          docker compose exec -T login squeue
+          docker compose exec -T login sacctmgr -nP show association where account=qml format=Cluster,Account,User,QOS
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose ps -a && docker compose logs --no-color --tail 100
+      - name: Remove test volumes
+        if: always()
+        run: docker compose down -v

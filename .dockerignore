@@ -1,0 +1,8 @@
+*
+!Dockerfile
+!requirements.txt
+!compose-entrypoint.sh
+!config
+!config/**
+!jobs
+!jobs/**
