@@ -23,7 +23,7 @@ def accounting(job):
             str(job),
             "--units=K",
             "-o",
-            "JobID,State,ElapsedRaw,MaxRSS",
+            "JobID%40,State%32,ElapsedRaw,MaxRSS",
         ],
         check=True,
         text=True,
@@ -52,7 +52,9 @@ def main():
     steps = accounting(args.array_id)
     expected = set(range(10, 25))
     if steps.keys() != expected:
-        raise SystemExit(f"Missing completed batch steps: {sorted(expected - steps.keys())}")
+        raise SystemExit(
+            f"Missing completed batch steps: {sorted(expected - steps.keys())}"
+        )
 
     rows = []
     for qubits, (elapsed, rss) in sorted(steps.items()):
