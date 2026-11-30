@@ -17,6 +17,7 @@ services:
 
   db:
     image: mariadb:11.4
+    command: [--innodb-buffer-pool-size=256M, --innodb-lock-wait-timeout=900]
     environment:
       MARIADB_DATABASE: slurm_acct
       MARIADB_USER: slurm
@@ -45,7 +46,7 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: [CMD, sacctmgr, -nP, show, cluster, format=Cluster]
+      test: [CMD, bash, -c, 'exec 3<>/dev/tcp/127.0.0.1/6819']
       interval: 3s
       timeout: 5s
       retries: 30

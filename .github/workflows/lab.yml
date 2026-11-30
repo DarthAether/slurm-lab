@@ -28,7 +28,15 @@ jobs:
           docker compose exec -T login sacctmgr -nP show association where account=qml format=Cluster,Account,User,QOS
       - name: Show logs on failure
         if: failure()
-        run: docker compose ps -a && docker compose logs --no-color --tail 100
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail 60
+          for service in accounting controller; do
+            container=$(docker compose ps -aq "$service")
+            if [ -n "$container" ]; then
+              docker inspect --format '{{range .State.Health.Log}}{{println .Output}}{{end}}' "$container"
+            fi
+          done
       - name: Remove test volumes
         if: always()
         run: docker compose down -v
