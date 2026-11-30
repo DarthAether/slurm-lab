@@ -6,3 +6,5 @@
 !config/**
 !jobs
 !jobs/**
+!monitoring
+!monitoring/export.py

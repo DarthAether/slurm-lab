@@ -26,6 +26,7 @@ RUN chmod 0755 /usr/local/bin/lab-start
 
 COPY jobs /lab/jobs
 RUN mpicc -Wall -Wextra -Werror /lab/jobs/mpi.c -o /usr/local/bin/lab-mpi
+COPY monitoring/export.py /lab/monitoring/export.py
 
 WORKDIR /shared
 ENTRYPOINT ["/usr/local/bin/lab-start"]

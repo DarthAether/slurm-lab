@@ -18,7 +18,7 @@ jobs:
       - name: Lint shell scripts and Python
         run: |
           shellcheck compose-entrypoint.sh scripts/*.sh jobs/*.sbatch jobs/qsim/*.sbatch
-          pipx run ruff check jobs
+          pipx run ruff check jobs monitoring
       - name: Build the Slurm image
         run: docker compose build login
       - name: Start from empty volumes
@@ -27,11 +27,31 @@ jobs:
           docker compose up -d --wait --wait-timeout 180
       - name: Run jobs and operator checks
         run: bash scripts/verify.sh
+      - name: Check the monitoring dashboard
+        run: |
+          docker compose --profile monitoring up -d --wait --wait-timeout 90
+          grafana=http://127.0.0.1:3000
+          proxy=$grafana/api/datasources/proxy/uid/lab-prom/api/v1/query
+          for attempt in {1..20}; do
+            if curl -fsS --max-time 5 "$grafana/api/dashboards/uid/slurm-lab" > runs/dashboard.json &&
+               curl -fsSG --max-time 5 --data-urlencode 'query=sum(slurm_lab_nodes)' "$proxy" > runs/nodes.json &&
+               jq -e '.data.result[0].value[1] == "2"' runs/nodes.json >/dev/null; then
+              break
+            fi
+            if (( attempt == 20 )); then exit 1; fi
+            sleep 3
+          done
+          jq -e '.dashboard.panels | length == 3' runs/dashboard.json
+          jq -r '.dashboard.panels[].title' runs/dashboard.json
+          for metric in slurm_lab_queue_jobs slurm_lab_jobs_today; do
+            curl -fsSG --max-time 5 --data-urlencode "query=$metric" "$proxy" > "runs/$metric.json"
+            jq -e '.status == "success" and (.data.result | length > 0)' "runs/$metric.json"
+          done
       - name: Show logs on failure
         if: failure()
         run: |
-          docker compose ps -a
-          docker compose logs --no-color --tail 60
+          docker compose --profile monitoring ps -a
+          docker compose --profile monitoring logs --no-color --tail 60
           for service in accounting controller; do
             container=$(docker compose ps -aq "$service")
             if [ -n "$container" ]; then
@@ -47,4 +67,4 @@ jobs:
           if-no-files-found: ignore
       - name: Remove test volumes
         if: always()
-        run: docker compose down -v
+        run: docker compose --profile monitoring down -v

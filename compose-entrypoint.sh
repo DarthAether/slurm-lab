@@ -62,6 +62,9 @@ EOF
     login)
         exec sleep infinity
         ;;
+    exporter)
+        exec runuser -u slurm -- python /lab/monitoring/export.py
+        ;;
     *)
         printf 'Unknown service: %s\n' "$1" >&2
         exit 2

@@ -1,0 +1,40 @@
+{
+  "uid": "slurm-lab",
+  "title": "Slurm lab",
+  "schemaVersion": 39,
+  "editable": false,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Nodes by state",
+      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "lab-prom" },
+      "targets": [
+        { "refId": "A", "expr": "slurm_lab_nodes", "legendFormat": "{{state}}" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Jobs in queue",
+      "gridPos": { "x": 8, "y": 0, "w": 8, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "lab-prom" },
+      "targets": [
+        { "refId": "A", "expr": "slurm_lab_queue_jobs", "legendFormat": "queue" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Jobs today by state",
+      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "lab-prom" },
+      "targets": [
+        { "refId": "A", "expr": "slurm_lab_jobs_today", "legendFormat": "{{state}}" }
+      ]
+    }
+  ]
+}
