@@ -1,4 +1,4 @@
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -20,7 +20,7 @@ RUN python3 -m venv /opt/lab-venv \
     && rm /tmp/requirements.txt
 
 ENV PATH="/opt/lab-venv/bin:$PATH" LANG=C.UTF-8
-COPY config/slurm.conf /etc/slurm/slurm.conf
+COPY config/slurm.conf config/cgroup.conf /etc/slurm/
 COPY compose-entrypoint.sh /usr/local/bin/lab-start
 RUN chmod 0755 /usr/local/bin/lab-start
 

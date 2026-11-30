@@ -46,7 +46,7 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: [CMD, bash, -c, 'exec 3<>/dev/tcp/127.0.0.1/6819']
+      test: [CMD, sacctmgr, -nP, show, cluster, format=Cluster]
       interval: 3s
       timeout: 5s
       retries: 30
@@ -61,6 +61,10 @@ services:
     depends_on:
       accounting:
         condition: service_healthy
+      compute1:
+        condition: service_started
+      compute2:
+        condition: service_started
     healthcheck:
       test: [CMD-SHELL, scontrol ping | grep -qw UP]
       interval: 3s
@@ -72,16 +76,16 @@ services:
     hostname: compute1
     command: [compute]
     depends_on:
-      controller:
-        condition: service_healthy
+      init:
+        condition: service_completed_successfully
 
   compute2:
     <<: *slurm
     hostname: compute2
     command: [compute]
     depends_on:
-      controller:
-        condition: service_healthy
+      init:
+        condition: service_completed_successfully
 
   login:
     <<: *slurm

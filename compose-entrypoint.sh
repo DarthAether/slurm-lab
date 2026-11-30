@@ -56,6 +56,7 @@ EOF
         ;;
     compute)
         install -d -m 0755 /var/spool/slurmd
+        timeout 90 bash -c 'until getent hosts controller >/dev/null; do sleep 1; done'
         exec slurmd -D -N "$(hostname)"
         ;;
     login)
