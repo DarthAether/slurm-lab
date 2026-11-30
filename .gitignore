@@ -1,0 +1,9 @@
+.env
+.env.*
+munge.key
+*.pem
+/secrets/
+/backups/
+/runs/
+__pycache__/
+.ruff_cache/
